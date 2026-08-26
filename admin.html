@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Wedding Admin</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 25px 20px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .admin-section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow:
+                0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .admin-section h2 {
+            margin-top: 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #2f6b4f;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .checkin-button {
+            background: #6b1f32;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>
+        Wedding Admin
+    </h1>
+
+    <p class="subtitle">
+        Bukky & Tunde Wedding
+    </p>
+
+
+    <div class="admin-section">
+
+        <h2>
+            📸 Moments
+        </h2>
+
+        <p>
+            Review and approve photos and videos
+            submitted by guests.
+        </p>
+
+        <button
+            onclick="window.location.href='admin-media.html'">
+
+            Review Guest Uploads
+
+        </button>
+
+    </div>
+
+
+    <div class="admin-section">
+
+        <h2>
+            🎟️ Guest Check-In
+        </h2>
+
+        <p>
+            Scan guest QR codes and check guests in.
+        </p>
+
+        <button
+            class="checkin-button"
+            onclick="window.location.href='checkin.html'">
+
+            Open Guest Check-In
+
+        </button>
+
+    </div>
+
+</body>
+</html>

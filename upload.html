@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Share Your Moments</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        .intro {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .upload-box {
+            margin-top: 30px;
+            padding: 30px 20px;
+            border: 2px dashed #2f6b4f;
+            border-radius: 12px;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 15px;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 8px;
+            background: #2f6b4f;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #uploadStatus {
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        .success {
+            color: #2f6b4f;
+        }
+
+        .error {
+            color: #b00020;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📸 Share Your Moments</h1>
+
+    <p class="intro">
+        Help us capture the beautiful memories
+        from Bukky & Tunde's wedding.
+    </p>
+
+    <div class="upload-box">
+
+        <p>
+            You can upload photos and videos
+            from the wedding.
+        </p>
+
+        <input
+            type="text"
+            id="guestName"
+            placeholder="Your name (optional)"
+        >
+
+        <input
+            type="file"
+            id="mediaFiles"
+            accept="image/*,video/*"
+            multiple
+        >
+
+        <div
+            id="fileInfo"
+            class="file-info">
+        </div>
+
+        <button id="uploadButton">
+            Upload Moments
+        </button>
+
+        <p id="uploadStatus"></p>
+
+    </div>
+
+
+    <script>
+
+        const APPS_SCRIPT_URL =
+            "https://script.google.com/macros/s/AKfycby9C7BJtUBI7g25CZ2jDLMbx8i4_lv11UvUHH4ro2qIrYmZYWMM2AU33BD5aTJNmONr/exec";
+
+
+        const mediaFiles =
+            document.getElementById(
+                "mediaFiles"
+            );
+
+        const guestName =
+            document.getElementById(
+                "guestName"
+            );
+
+        const uploadButton =
+            document.getElementById(
+                "uploadButton"
+            );
+
+        const uploadStatus =
+            document.getElementById(
+                "uploadStatus"
+            );
+
+        const fileInfo =
+            document.getElementById(
+                "fileInfo"
+            );
+
+
+        mediaFiles.addEventListener(
+            "change",
+            function () {
+
+                const files =
+                    mediaFiles.files;
+
+
+                if (!files.length) {
+
+                    fileInfo.textContent =
+                        "";
+
+                    return;
+                }
+
+
+                let totalSize = 0;
+
+
+                for (const file of files) {
+                    totalSize += file.size;
+                }
+
+
+                const sizeMB =
+                    (
+                        totalSize /
+                        (1024 * 1024)
+                    ).toFixed(2);
+
+
+                fileInfo.textContent =
+                    files.length +
+                    " file(s) selected — " +
+                    sizeMB +
+                    " MB total.";
+
+            }
+        );
+
+
+        uploadButton.addEventListener(
+            "click",
+            async function () {
+
+                const files =
+                    Array.from(
+                        mediaFiles.files
+                    );
+
+
+                if (!files.length) {
+
+                    uploadStatus.className =
+                        "error";
+
+                    uploadStatus.textContent =
+                        "Please select at least one photo or video.";
+
+                    return;
+                }
+
+
+                uploadButton.disabled =
+                    true;
+
+
+                uploadStatus.className =
+                    "";
+
+                uploadStatus.textContent =
+                    "Preparing upload...";
+
+
+                const name =
+                    guestName.value.trim() ||
+                    "Anonymous";
+
+
+                let uploadedCount = 0;
+
+
+                try {
+
+                    for (
+                        let i = 0;
+                        i < files.length;
+                        i++
+                    ) {
+
+                        const file =
+                            files[i];
+
+
+                        uploadStatus.textContent =
+                            "Uploading " +
+                            (i + 1) +
+                            " of " +
+                            files.length +
+                            ": " +
+                            file.name;
+
+
+                        const base64Data =
+                            await fileToBase64(
+                                file
+                            );
+
+
+                        const response =
+                            await fetch(
+                                APPS_SCRIPT_URL,
+                                {
+                                    method: "POST",
+
+                                    body:
+                                        JSON.stringify({
+
+                                            action:
+                                                "uploadMedia",
+
+                                            fileData:
+                                                base64Data,
+
+                                            fileName:
+                                                file.name,
+
+                                            fileType:
+                                                file.type,
+
+                                            guestName:
+                                                name
+
+                                        })
+                                }
+                            );
+
+
+                        const data =
+                            await response.json();
+
+
+                        if (
+                            !data.success
+                        ) {
+
+                            throw new Error(
+                                "Upload failed for " +
+                                file.name
+                            );
+
+                        }
+
+
+                        uploadedCount++;
+
+                    }
+
+
+                    uploadStatus.className =
+                        "success";
+
+                    uploadStatus.innerHTML =
+                        "✅ " +
+                        uploadedCount +
+                        " file(s) uploaded successfully.<br>" +
+                        "Your photos/videos are now waiting for approval.";
+
+                    mediaFiles.value = "";
+
+                    guestName.value = "";
+
+                    fileInfo.textContent =
+                        "";
+
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    uploadStatus.className =
+                        "error";
+
+                    uploadStatus.textContent =
+                        "❌ Upload failed. Please try again.";
+
+                }
+
+
+                uploadButton.disabled =
+                    false;
+
+            }
+        );
+
+
+        function fileToBase64(file) {
+
+            return new Promise(
+                function (
+                    resolve,
+                    reject
+                ) {
+
+                    const reader =
+                        new FileReader();
+
+
+                    reader.onload =
+                        function () {
+
+                            const result =
+                                reader.result;
+
+
+                            const base64 =
+                                result.split(
+                                    ","
+                                )[1];
+
+
+                            resolve(
+                                base64
+                            );
+
+                        };
+
+
+                    reader.onerror =
+                        function () {
+
+                            reject(
+                                new Error(
+                                    "Could not read file."
+                                )
+                            );
+
+                        };
+
+
+                    reader.readAsDataURL(
+                        file
+                    );
+
+                }
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>

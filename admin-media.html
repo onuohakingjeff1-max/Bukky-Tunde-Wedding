@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Guest Uploads</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 750px;
+            margin: 0 auto;
+            padding: 25px 20px;
+            background: #f7f7f7;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        #status {
+            text-align: center;
+            margin: 20px 0;
+            color: #666;
+        }
+
+        .upload-card {
+            background: #fff;
+            padding: 18px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow:
+                0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .media-preview {
+            width: 100%;
+            max-height: 450px;
+            object-fit: contain;
+            display: block;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+
+        .preview-error {
+            width: 100%;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: #eee;
+            color: #666;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            padding: 20px;
+        }
+
+        .upload-info {
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .upload-info strong {
+            color: #333;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .open-button {
+            background: #555;
+        }
+
+        .approve-button {
+            background: #2f6b4f;
+        }
+
+        .reject-button {
+            background: #6b1f32;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 35px 20px;
+            background: white;
+            border-radius: 12px;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+    <h1>
+        Guest Uploads
+    </h1>
+
+    <p class="subtitle">
+        Review photos and videos before they appear
+        on the Moments page.
+    </p>
+
+
+    <div id="status" class="loading">
+        Loading uploads...
+    </div>
+
+
+    <div id="uploads"></div>
+
+
+    <script>
+
+        const APPS_SCRIPT_URL =
+            "https://script.google.com/macros/s/AKfycby9C7BJtUBI7g25CZ2jDLMbx8i4_lv11UvUHH4ro2qIrYmZYWMM2AU33BD5aTJNmONr/exec";
+
+
+        loadPendingUploads();
+
+
+        async function loadPendingUploads() {
+
+            const status =
+                document.getElementById(
+                    "status"
+                );
+
+            const container =
+                document.getElementById(
+                    "uploads"
+                );
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        APPS_SCRIPT_URL +
+                        "?action=getPendingUploads"
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Server returned " +
+                        response.status
+                    );
+
+                }
+
+
+                const data =
+                    await response.json();
+
+
+                console.log(
+                    "UPLOAD DATA:",
+                    data
+                );
+
+
+                if (!data.success) {
+
+                    throw new Error(
+                        data.error ||
+                        "Unable to load uploads."
+                    );
+
+                }
+
+
+                container.innerHTML =
+                    "";
+
+
+                if (
+                    !data.uploads ||
+                    data.uploads.length === 0
+                ) {
+
+                    status.textContent =
+                        "";
+
+                    container.innerHTML = `
+
+                        <div class="empty-message">
+
+                            No pending uploads.
+
+                        </div>
+
+                    `;
+
+                    return;
+
+                }
+
+
+                status.textContent =
+                    data.uploads.length +
+                    " pending upload(s).";
+
+
+                data.uploads.forEach(
+                    function(upload) {
+
+                        createUploadCard(
+                            upload,
+                            container
+                        );
+
+                    }
+                );
+
+
+            } catch (error) {
+
+                console.error(
+                    "LOAD ERROR:",
+                    error
+                );
+
+
+                status.textContent =
+                    "Unable to load uploads.";
+
+
+                container.innerHTML = `
+
+                    <div class="empty-message">
+
+                        ❌ Unable to connect
+                        to the upload system.
+
+                        <br><br>
+
+                        ${escapeHtml(
+                            error.message
+                        )}
+
+                    </div>
+
+                `;
+
+            }
+
+        }
+
+
+
+        function createUploadCard(
+            upload,
+            container
+        ) {
+
+            const card =
+                document.createElement(
+                    "div"
+                );
+
+
+            card.className =
+                "upload-card";
+
+
+            const fileType =
+                String(
+                    upload.fileType ||
+                    ""
+                ).toLowerCase();
+
+
+            /*
+             * THIS IS THE IMPORTANT PART.
+             *
+             * Code.gs now returns:
+             *
+             * upload.thumbnailData
+             *
+             * as:
+             *
+             * data:image/png;base64,...
+             */
+
+            const thumbnail =
+                upload.thumbnailData ||
+                "";
+
+
+            let previewElement;
+
+
+            /* =================================
+               IMAGE
+            ================================= */
+
+            if (
+                fileType.startsWith(
+                    "image/"
+                )
+            ) {
+
+                if (thumbnail) {
+
+                    previewElement =
+                        document.createElement(
+                            "img"
+                        );
+
+
+                    previewElement.className =
+                        "media-preview";
+
+
+                    previewElement.alt =
+                        "Guest uploaded photo";
+
+
+                    previewElement.src =
+                        thumbnail;
+
+                } else {
+
+                    previewElement =
+                        createPreviewError(
+                            "📷 Photo thumbnail unavailable."
+                        );
+
+                }
+
+            }
+
+
+            /* =================================
+               VIDEO
+            ================================= */
+
+            else if (
+                fileType.startsWith(
+                    "video/"
+                )
+            ) {
+
+                if (thumbnail) {
+
+                    previewElement =
+                        document.createElement(
+                            "img"
+                        );
+
+
+                    previewElement.className =
+                        "media-preview";
+
+
+                    previewElement.alt =
+                        "Video thumbnail";
+
+
+                    previewElement.src =
+                        thumbnail;
+
+                } else {
+
+                    previewElement =
+                        createPreviewError(
+                            "🎥 Video thumbnail unavailable."
+                        );
+
+                }
+
+            }
+
+
+            /* =================================
+               OTHER
+            ================================= */
+
+            else {
+
+                previewElement =
+                    createPreviewError(
+                        "📁 " +
+                        (upload.fileName ||
+                        "Unknown file")
+                    );
+
+            }
+
+
+            card.appendChild(
+                previewElement
+            );
+
+
+            /* =================================
+               INFORMATION
+            ================================= */
+
+            const info =
+                document.createElement(
+                    "div"
+                );
+
+
+            info.className =
+                "upload-info";
+
+
+            info.innerHTML = `
+
+                <strong>Guest:</strong>
+                ${escapeHtml(
+                    upload.guestName
+                )}
+
+                <br>
+
+                <strong>File:</strong>
+                ${escapeHtml(
+                    upload.fileName
+                )}
+
+                <br>
+
+                <strong>Type:</strong>
+                ${escapeHtml(
+                    upload.fileType
+                )}
+
+            `;
+
+
+            card.appendChild(
+                info
+            );
+
+
+            /* =================================
+               OPEN FILE
+            ================================= */
+
+            const openButton =
+                document.createElement(
+                    "button"
+                );
+
+
+            openButton.className =
+                "open-button";
+
+
+            openButton.textContent =
+                "🔗 Open File";
+
+
+            openButton.onclick =
+                function() {
+
+                    if (
+                        upload.fileUrl
+                    ) {
+
+                        window.open(
+                            upload.fileUrl,
+                            "_blank"
+                        );
+
+                    }
+
+                };
+
+
+            card.appendChild(
+                openButton
+            );
+
+
+            /* =================================
+               APPROVE
+            ================================= */
+
+            const approveButton =
+                document.createElement(
+                    "button"
+                );
+
+
+            approveButton.className =
+                "approve-button";
+
+
+            approveButton.textContent =
+                "✅ Approve";
+
+
+            approveButton.onclick =
+                function() {
+
+                    approveUpload(
+                        upload.uploadId
+                    );
+
+                };
+
+
+            card.appendChild(
+                approveButton
+            );
+
+
+            /* =================================
+               REJECT
+            ================================= */
+
+            const rejectButton =
+                document.createElement(
+                    "button"
+                );
+
+
+            rejectButton.className =
+                "reject-button";
+
+
+            rejectButton.textContent =
+                "❌ Reject";
+
+
+            rejectButton.onclick =
+                function() {
+
+                    rejectUpload(
+                        upload.uploadId
+                    );
+
+                };
+
+
+            card.appendChild(
+                rejectButton
+            );
+
+
+            container.appendChild(
+                card
+            );
+
+        }
+
+
+
+        function createPreviewError(
+            message
+        ) {
+
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+
+            div.className =
+                "preview-error";
+
+
+            div.textContent =
+                message;
+
+
+            return div;
+
+        }
+
+
+
+        /* =================================
+           APPROVE
+        ================================= */
+
+        function approveUpload(
+            uploadId
+        ) {
+
+            alert(
+                "Approve function will be connected next."
+            );
+
+        }
+
+
+
+        /* =================================
+           REJECT
+        ================================= */
+
+        function rejectUpload(
+            uploadId
+        ) {
+
+            alert(
+                "Reject function will be connected next."
+            );
+
+        }
+
+
+
+        /* =================================
+           HTML ESCAPING
+        ================================= */
+
+        function escapeHtml(
+            text
+        ) {
+
+            const div =
+                document.createElement(
+                    "div"
+                );
+
+
+            div.textContent =
+                text || "";
+
+
+            return div.innerHTML;
+
+        }
+
+    </script>
+
+</body>
+
+</html>

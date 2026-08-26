@@ -23,20 +23,20 @@
 
             <div class="rsvp-card">
 
-                <form>
+                <form id="rsvpForm">
                     <div class="input-group">
                         <label>Full Name</label>
-                        <input type="text" placeholder="Enter your full name">
+                        <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" required>
                     </div>
 
                     <div class="input-group">
                         <label>Email Address</label>
-                        <input type="email" placeholder="Enter your email">
+                        <input type="email" id="email" placeholder="Enter your email">
                     </div>
 
                     <div class="input-group">
                         <label>Phone Number</label>
-                        <input type="tel" placeholder="+234 xxx xxx xxx">
+                        <input type="tel" id="phone" placeholder="+234 xxx xxx xxx">
                     </div>
 
                     <div class="input-group">
@@ -44,12 +44,12 @@
 
                         <div class="attendance">
                             <label class="option">
-                                <input type="radio" name="attendance">
+                                <input type="radio" id="attending" name="attendance" value="attending">
                                 Joyfully Accept
                             </label>
 
                             <label class="option">
-                                <input type="radio" name="attendance">
+                                <input type="radio" id="notAttending" name="attendance" value="notAttending">
                                 Regretfully Decline
                             </label>
                         </div>
@@ -57,7 +57,7 @@
 
                     <div class="input-group">
                         <label>Number of Guests</label>
-                        <select>
+                        <select id="guests">
                             <option>1 Guest</option>
                             <option>2 Guests</option>
                             <option>3 Guests</option>
@@ -65,10 +65,10 @@
                         </select>
                     </div>
 
-                    <div class="input-group">
+                    <div class="input-group" >
                         <label>Meal Preference</label>
 
-                        <select>
+                        <select id="meal" name="meal">
                             <option>Chicken</option>
                             <option>Beef</option>
                             <option>Fish</option>
@@ -79,10 +79,25 @@
                     <div class="input-group">
                         <label>Special Requests</label>
 
-                        <textarea rows="5" placeholder="Dietary restrictions, allergies or accessibility needs"></textarea>
+                        <textarea id="requests" name="requests" rows="5" placeholder="Dietary restrictions, allergies or accessibility needs"></textarea>
                     </div>
 
                     <button type="submit" class="submit-btn">Reserve My Seat</button>
+                    <p id="rsvpMessage"></p>
+                    <div id="qrConfirmation" style="display: none;">
+    <h3>Your RSVP is Confirmed</h3>
+
+    <p>
+        Confirmation ID:
+        <strong id="confirmationId"></strong>
+    </p>
+
+    <div id="qrcode"></div>
+
+    <p>
+        Please save this QR code and present it at the wedding entrance.
+    </p>
+</div>
                 </form>
             </div>
 
@@ -103,5 +118,7 @@
                 </a>
             </div>
         </setion>
+        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+        <script src="js/rsvp.js"></script>
     </body>
 </html>
